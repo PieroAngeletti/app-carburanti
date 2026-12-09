@@ -61,6 +61,7 @@ def read_csv(payload: bytes) -> list[dict[str, str]]:
             # DictReader assegna le colonne in eccesso alla chiave None.
             # Alcuni export possono avere delimitatori finali o campi aggiuntivi.
             if column is None:
+                normalized["__extra__"] = value if isinstance(value, list) else [value]
                 continue
             if isinstance(value, list):
                 value = delimiter.join(value)
@@ -85,6 +86,37 @@ def number(value: str) -> float | None:
         return None
 
 
+def station_coordinates(row: dict[str, str]) -> tuple[float | None, float | None]:
+    lat = number(pick(row, "Latitudine", "latitudine", "lat"))
+    lon = number(pick(row, "Longitudine", "longitudine", "lon", "lng"))
+    if lat is not None and lon is not None and 35 <= lat <= 48 and 6 <= lon <= 19:
+        return lat, lon
+
+    # A few MIMIT rows contain an unescaped "|" in a text field. DictReader
+    # then shifts the remaining values and places the real longitude in the
+    # overflow columns. Recover only high precision coordinate-looking values.
+    values = list(row.values())
+    candidates = []
+    for index, value in enumerate(values):
+        raw = str(value or "").strip()
+        parsed = number(raw)
+        decimals = re.search(r"[.,](\\d+)$", raw)
+        if parsed is not None and decimals and len(decimals.group(1)) >= 4:
+            candidates.append((index, parsed))
+    pairs = []
+    for lat_index, candidate_lat in candidates:
+        if not 35 <= candidate_lat <= 48:
+            continue
+        for lon_index, candidate_lon in candidates:
+            if lon_index <= lat_index or not 6 <= candidate_lon <= 19:
+                continue
+            pairs.append((abs(lat_index - 8) + abs(lon_index - 9), candidate_lat, candidate_lon))
+    if pairs:
+        _, recovered_lat, recovered_lon = min(pairs)
+        return recovered_lat, recovered_lon
+    return None, None
+
+
 def is_self(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "si", "sì", "self", "fai-da-te"}
 
@@ -103,33 +135,10 @@ def date_order(value: str) -> datetime:
 def build(price_bytes: bytes, station_bytes: bytes) -> dict:
     station_rows = read_csv(station_bytes)
     price_rows = read_csv(price_bytes)
-    # Temporary check of the station reported during the field test. It shows
-    # whether the MIMIT source has the row and whether its coordinates are blank.
-    diagnostic_ids = set()
-    for row in station_rows:
-        name = pick(row, "NomeImpianto", "nomeImpianto", "nome")
-        address = pick(row, "Indirizzo", "indirizzo")
-        municipality = pick(row, "Comune", "comune")
-        searchable = " ".join((name, address, municipality, pick(row, "Gestore", "gestore"))).lower()
-        if any(term in searchable for term in ("iperoil", "spend oil", "trotta car", "zagarolo", "prenestina nuova")):
-            station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
-            diagnostic_ids.add(station_id)
-            if station_id == "60432":
-                print("RIGA RAW 60432:", repr(row))
-            print("DIAGNOSTICA IMPIANTO MIMIT:", station_id, name, "|", address, "|", municipality,
-                  "| lat=", pick(row, "Latitudine", "latitudine", "lat"),
-                  "lon=", pick(row, "Longitudine", "longitudine", "lon", "lng"))
-    for row in price_rows:
-        station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
-        if station_id in diagnostic_ids:
-            print("DIAGNOSTICA PREZZO MIMIT:", station_id,
-                  pick(row, "DescCarburante", "descCarburante", "Carburante", "carburante", "prodotto"),
-                  pick(row, "Prezzo", "prezzo"), pick(row, "dtComu", "dataComunicazione", "data_comunicazione"))
     stations: dict[str, dict] = {}
     for row in station_rows:
         station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
-        lat = number(pick(row, "Latitudine", "latitudine", "lat"))
-        lon = number(pick(row, "Longitudine", "longitudine", "lon", "lng"))
+        lat, lon = station_coordinates(row)
         if not station_id or lat is None or lon is None:
             continue
         stations[station_id] = {
