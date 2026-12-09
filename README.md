@@ -8,7 +8,7 @@ Un flusso GitHub Actions scarica una volta al giorno i file pubblici MIMIT `prez
 
 Il file `prezzo_alle_8.csv` rappresenta i prezzi in vigore alle 08:00. La scheda mostra anche la data e ora dell'ultima comunicazione del gestore, se presenti nei dati MIMIT, e l'ora in cui GitHub ha scaricato il file. Non sono quindi prezzi in tempo reale durante la giornata.
 
-Il workflow è programmato ogni giorno alle 09:15 UTC (10:15 in Italia durante l'ora solare; 11:15 durante l'ora legale). GitHub può avviare gli aggiornamenti programmati con ritardo. Il workflow può anche essere lanciato manualmente dalla scheda Actions.
+Il workflow è programmato ogni giorno alle 10:15 (ora italiana). GitHub può avviare gli aggiornamenti programmati con ritardo. Il workflow può anche essere lanciato manualmente dalla scheda Actions.
 
 ## Attivazione della pubblicazione
 
