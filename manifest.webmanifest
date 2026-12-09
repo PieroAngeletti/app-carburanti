@@ -1,0 +1,14 @@
+{
+  "name": "Carburanti",
+  "short_name": "Carburanti",
+  "description": "Confronta i prezzi dei carburanti e salva i distributori preferiti.",
+  "lang": "it-IT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#123a72",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
