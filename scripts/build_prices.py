@@ -77,6 +77,17 @@ def is_self(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "si", "sì", "self", "fai-da-te"}
 
 
+def date_order(value: str) -> datetime:
+    value = value.strip()
+    for pattern in ("%d/%m/%Y %H:%M", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%d"):
+        try:
+            parsed = datetime.strptime(value, pattern)
+            return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+        except ValueError:
+            continue
+    return datetime.min.replace(tzinfo=timezone.utc)
+
+
 def build(price_bytes: bytes, station_bytes: bytes) -> dict:
     station_rows = read_csv(station_bytes)
     price_rows = read_csv(price_bytes)
@@ -117,7 +128,7 @@ def build(price_bytes: bytes, station_bytes: bytes) -> dict:
             "self": is_self(pick(row, "isSelf", "self", "is_self", "modalita")),
             "updatedAt": communication,
         })
-        if communication and communication > station["updatedAt"]:
+        if communication and date_order(communication) > date_order(station["updatedAt"]):
             station["updatedAt"] = communication
         matched_prices += 1
     stations = {sid: s for sid, s in stations.items() if s["fuels"]}
