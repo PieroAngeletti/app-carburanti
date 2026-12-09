@@ -114,6 +114,8 @@ def build(price_bytes: bytes, station_bytes: bytes) -> dict:
         if any(term in searchable for term in ("iperoil", "spend oil", "trotta car", "zagarolo", "prenestina nuova")):
             station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
             diagnostic_ids.add(station_id)
+            if station_id == "60432":
+                print("RIGA RAW 60432:", repr(row))
             print("DIAGNOSTICA IMPIANTO MIMIT:", station_id, name, "|", address, "|", municipality,
                   "| lat=", pick(row, "Latitudine", "latitudine", "lat"),
                   "lon=", pick(row, "Longitudine", "longitudine", "lon", "lng"))
