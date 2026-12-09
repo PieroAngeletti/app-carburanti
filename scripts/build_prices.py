@@ -102,7 +102,7 @@ def station_coordinates(row: dict[str, str]) -> tuple[float | None, float | None
     for index, value in enumerate(values):
         raw = str(value or "").strip()
         parsed = number(raw)
-        decimals = re.search(r"[.,](\\d+)$", raw)
+        decimals = re.search(r"[.,](\d+)$", raw)
         if parsed is not None and decimals and len(decimals.group(1)) >= 4:
             candidates.append((index, parsed))
     pairs = []
