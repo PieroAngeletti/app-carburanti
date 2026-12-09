@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
   schedule:
     # Una verifica al giorno, dopo la pubblicazione del file delle 08:00.
-    # GitHub usa UTC: alle 10:15 in Italia durante l'ora solare.
-    - cron: '15 9 * * *'
+    - cron: '15 10 * * *'
+      timezone: "Europe/Rome"
 
 permissions:
   contents: read
