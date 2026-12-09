@@ -1,29 +1,43 @@
 # Carburanti
 
-Prima versione sperimentale di una web app mobile per consultare i prezzi MIMIT e salvare distributori preferiti.
+App web gratuita per confrontare i prezzi MIMIT, consultare i distributori su mappa e salvare i preferiti.
 
-## Stato e limiti
+## Aggiornamento prezzi
 
-- L'app prova a consultare direttamente l'endpoint pubblico usato dal portale Osservaprezzi (`ospzApi/search/zone`) e il dettaglio impianto (`ospzApi/registry/servicearea/{id}`). Il Ministero dichiara che il portale mostra i prezzi comunicati dai gestori in tempo reale; non abbiamo trovato una specifica API ufficiale per sviluppatori né una garanzia documentata per uso da siti di terzi.
-- L'accesso da browser può essere bloccato dalle regole CORS del MIMIT. In quel caso i prezzi live non funzionano finché non verifichiamo una strada autorizzata; l'app mostra un errore chiaro e non sostituisce i prezzi con esempi inventati.
-- La voce "Prova la schermata con dati simulati" usa esempi inventati, marcati in modo evidente e non salvabili come prezzi reali.
-- Mappa basata su Leaflet e tessere OpenStreetMap con attribuzione. I server di mappe pubblici hanno regole d'uso e non garantiscono capacità o disponibilità illimitate.
-- La scheda Percorsi è predisposta ma la ricerca lungo itinerario viene dopo la verifica dei servizi gratuiti e dei loro limiti.
+Un flusso GitHub Actions scarica una volta al giorno i file pubblici MIMIT `prezzo_alle_8.csv` e `anagrafica_impianti_attivi.csv`. Lo script controlla intestazioni e dati essenziali, poi prepara uno snapshot compresso utilizzato dall'app. Se il formato MIMIT cambia o il download non riesce, la pubblicazione si interrompe senza sostituire i dati con valori inventati.
+
+Il file `prezzo_alle_8.csv` rappresenta i prezzi in vigore alle 08:00. La scheda mostra anche la data e ora dell'ultima comunicazione del gestore, se presenti nei dati MIMIT, e l'ora in cui GitHub ha scaricato il file. Non sono quindi prezzi in tempo reale durante la giornata.
+
+Il workflow è programmato ogni giorno alle 09:15 UTC (10:15 in Italia durante l'ora solare; 11:15 durante l'ora legale). GitHub può avviare gli aggiornamenti programmati con ritardo. Il workflow può anche essere lanciato manualmente dalla scheda Actions.
+
+## Attivazione della pubblicazione
+
+Nel repository, aprire **Settings → Pages** e impostare **Source: GitHub Actions**. Poi aprire **Actions**, scegliere **Aggiornamento MIMIT e pubblicazione** e premere **Run workflow**. Il primo aggiornamento scarica i file e pubblica il sito insieme ai dati.
+
+GitHub Pages e GitHub Actions per questo repository pubblico non richiedono un abbonamento. Il sito e lo snapshot dei prezzi sono pubblici.
+
+## Funzioni presenti
+
+- Preferiti salvati solo nel browser, con prezzi visibili subito.
+- Ricerca dei distributori entro 2 o 5 km dal punto scelto sulla mappa.
+- Posizione richiesta soltanto quando l'utente preme il pulsante.
+- Filtri per carburante e modalità self/servito.
+- Esportazione e importazione di un backup locale.
+- Anteprima con dati simulati chiaramente etichettati.
+- Installazione come app web su Android.
+
+## Limiti
+
+- L'app mostra lo snapshot MIMIT giornaliero delle 08:00, non un flusso live.
+- Le comunicazioni dei prezzi sono responsabilità dei gestori e possono essere inesatte o non aggiornate.
+- I dati MIMIT includono coordinate mancanti o non verificate; gli impianti senza coordinate valide non appaiono sulla mappa.
+- Le tessere della mappa sono fornite da OpenStreetMap secondo le relative regole d'uso. Leaflet è una libreria open source.
+- La scheda Percorsi è predisposta ma ancora da realizzare. La navigazione apre Google Maps; non legge cronologia o dati personali dell'utente.
 
 ## Privacy
 
-Nessun account, analytics, pubblicità, server dell'app o tracciamento in background. La posizione è richiesta solo dopo aver premuto "Usa la mia posizione". Preferiti e impostazioni restano nel localStorage del browser e possono essere persi cancellando i dati del sito. È possibile esportare/importare un backup JSON.
-
-## Installazione su Android
-
-Quando GitHub Pages è attivo, aprire il link del sito in Chrome, toccare il menu ⋮ e scegliere "Aggiungi a schermata Home" o "Installa app". I prezzi richiedono connessione Internet. La pagina e le preferenze restano consultabili offline; la mappa e i dati live richiedono rete.
-
-## Riferimenti
-
-- Fonte dati: MIMIT, Osservaprezzi Carburanti.
-- API non ufficiale/documentata dal Ministero: endpoint osservati nel sito e descritti da documentazione comunitaria. Non è un'app ufficiale del MIMIT.
-- Cartografia: © OpenStreetMap contributors; libreria Leaflet.
+Nessun account, analytics, pubblicità o tracciamento in background. La posizione è richiesta solo su comando. Preferiti e impostazioni restano nel localStorage del browser; esportare il backup prima di cancellare i dati del sito.
 
 ## Licenza
 
-Nessuna licenza del software è stata aggiunta in questa fase. La scelta verrà fatta in seguito. I marchi dei distributori e i dati ministeriali restano soggetti ai rispettivi titolari e condizioni.
+Nessuna licenza del software è stata aggiunta in questa fase. I marchi dei distributori e i dati ministeriali restano soggetti ai rispettivi titolari e condizioni.
