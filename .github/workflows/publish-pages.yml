@@ -2,6 +2,15 @@ name: Aggiornamento MIMIT e pubblicazione
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'icons/**'
+      - 'scripts/**'
+      - '.github/workflows/publish-pages.yml'
   schedule:
     # Una verifica al giorno, dopo la pubblicazione del file delle 08:00.
     - cron: '15 10 * * *'
