@@ -54,7 +54,19 @@ def read_csv(payload: bytes) -> list[dict[str, str]]:
     if header_index is None or delimiter is None:
         raise RuntimeError("Intestazione CSV non individuata")
     reader = csv.DictReader(lines[header_index:], delimiter=delimiter)
-    return [{key(k or ""): (v or "").strip().strip('"') for k, v in row.items()} for row in reader]
+    parsed_rows = []
+    for row in reader:
+        normalized = {}
+        for column, value in row.items():
+            # DictReader assegna le colonne in eccesso alla chiave None.
+            # Alcuni export possono avere delimitatori finali o campi aggiuntivi.
+            if column is None:
+                continue
+            if isinstance(value, list):
+                value = delimiter.join(value)
+            normalized[key(column)] = (value or "").strip().strip('"')
+        parsed_rows.append(normalized)
+    return parsed_rows
 
 
 def pick(row: dict[str, str], *names: str) -> str:
