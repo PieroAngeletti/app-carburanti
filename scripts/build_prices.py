@@ -103,6 +103,26 @@ def date_order(value: str) -> datetime:
 def build(price_bytes: bytes, station_bytes: bytes) -> dict:
     station_rows = read_csv(station_bytes)
     price_rows = read_csv(price_bytes)
+    # Temporary check of the station reported during the field test. It shows
+    # whether the MIMIT source has the row and whether its coordinates are blank.
+    diagnostic_ids = set()
+    for row in station_rows:
+        name = pick(row, "NomeImpianto", "nomeImpianto", "nome")
+        address = pick(row, "Indirizzo", "indirizzo")
+        municipality = pick(row, "Comune", "comune")
+        searchable = " ".join((name, address, municipality, pick(row, "Gestore", "gestore"))).lower()
+        if any(term in searchable for term in ("iperoil", "spend oil", "trotta car", "zagarolo", "prenestina nuova")):
+            station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
+            diagnostic_ids.add(station_id)
+            print("DIAGNOSTICA IMPIANTO MIMIT:", station_id, name, "|", address, "|", municipality,
+                  "| lat=", pick(row, "Latitudine", "latitudine", "lat"),
+                  "lon=", pick(row, "Longitudine", "longitudine", "lon", "lng"))
+    for row in price_rows:
+        station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
+        if station_id in diagnostic_ids:
+            print("DIAGNOSTICA PREZZO MIMIT:", station_id,
+                  pick(row, "DescCarburante", "descCarburante", "Carburante", "carburante", "prodotto"),
+                  pick(row, "Prezzo", "prezzo"), pick(row, "dtComu", "dataComunicazione", "data_comunicazione"))
     stations: dict[str, dict] = {}
     for row in station_rows:
         station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
