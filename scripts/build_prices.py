@@ -95,7 +95,9 @@ def station_coordinates(row: dict[str, str]) -> tuple[float | None, float | None
     # A few MIMIT rows contain an unescaped "|" in a text field. DictReader
     # then shifts the remaining values and places the real longitude in the
     # overflow columns. Recover only high precision coordinate-looking values.
-    values = list(row.values())
+    values = []
+    for value in row.values():
+        values.extend(value if isinstance(value, list) else [value])
     candidates = []
     for index, value in enumerate(values):
         raw = str(value or "").strip()
