@@ -1,4 +1,4 @@
-const CACHE = 'carburanti-shell-v8';
+const CACHE = 'carburanti-shell-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
