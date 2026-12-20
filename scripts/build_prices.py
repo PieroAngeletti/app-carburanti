@@ -12,6 +12,7 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 PRICE_URL = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
 STATION_URL = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
@@ -124,14 +125,20 @@ def is_self(value: str) -> bool:
 
 
 def date_order(value: str) -> datetime:
+    """Compare MIMIT communication times, including Italian dates with seconds."""
     value = value.strip()
-    for pattern in ("%d/%m/%Y %H:%M", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%d"):
+    for pattern in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
         try:
-            parsed = datetime.strptime(value, pattern)
-            return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+            return datetime.strptime(value, pattern).replace(tzinfo=ZoneInfo("Europe/Rome")).astimezone(timezone.utc)
         except ValueError:
             continue
-    return datetime.min.replace(tzinfo=timezone.utc)
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=ZoneInfo("Europe/Rome"))
+        return parsed.astimezone(timezone.utc)
+    except ValueError:
+        return datetime.min.replace(tzinfo=timezone.utc)
 
 
 def build(price_bytes: bytes, station_bytes: bytes) -> dict:
