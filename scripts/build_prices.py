@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 PRICE_URL = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
 STATION_URL = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
+AVERAGE_URL = "https://www.mimit.gov.it/images/stories/carburanti/MediaRegionaleStradale.csv"
 
 
 def key(value: str) -> str:
@@ -141,9 +142,25 @@ def date_order(value: str) -> datetime:
         return datetime.min.replace(tzinfo=timezone.utc)
 
 
-def build(price_bytes: bytes, station_bytes: bytes) -> dict:
+def build(price_bytes: bytes, station_bytes: bytes, average_bytes: bytes) -> dict:
     station_rows = read_csv(station_bytes)
     price_rows = read_csv(price_bytes)
+    average_rows = read_csv(average_bytes)
+    average_prices = []
+    for row in average_rows:
+        region = pick(row, "Regione", "Area", "Territorio", "NomeRegione")
+        fuel = pick(row, "Tipologia", "Carburante", "Tipo carburante")
+        mode = pick(row, "Erogazione", "Modalita", "Modalità")
+        price = number(pick(row, "Prezzo medio", "PrezzoMedio", "Prezzo"))
+        if region and fuel and mode and price is not None:
+            average_prices.append({
+                "region": region.strip(),
+                "fuel": fuel.strip(),
+                "mode": mode.strip().upper(),
+                "price": price,
+            })
+    if not average_prices:
+        raise RuntimeError("Prezzi medi regionali MIMIT non riconosciuti: il formato CSV potrebbe essere cambiato")
     stations: dict[str, dict] = {}
     for row in station_rows:
         station_id = pick(row, "idImpianto", "id_impianto", "id").strip()
@@ -194,8 +211,10 @@ def build(price_bytes: bytes, station_bytes: bytes) -> dict:
             "snapshotLabel": "Prezzi in vigore alle 08:00 secondo il file MIMIT",
             "stationCount": len(stations),
             "priceCount": matched_prices,
+            "averageDownloadedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         },
         "stations": list(stations.values()),
+        "averagePrices": average_prices,
     }
 
 
@@ -204,7 +223,7 @@ def main() -> None:
     parser.add_argument("--output", default="site/data")
     args = parser.parse_args()
     try:
-        payload = build(download(PRICE_URL), download(STATION_URL))
+        payload = build(download(PRICE_URL), download(STATION_URL), download(AVERAGE_URL))
         output = Path(args.output)
         output.mkdir(parents=True, exist_ok=True)
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
