@@ -17,6 +17,32 @@ from zoneinfo import ZoneInfo
 PRICE_URL = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
 STATION_URL = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
 AVERAGE_URL = "https://www.mimit.gov.it/images/stories/carburanti/MediaRegionaleStradale.csv"
+PROVINCE_REGION = {}
+for region, codes in {
+    "Lazio": "FR LT RI RM VT",
+    "Abruzzo": "AQ CH PE TE",
+    "Basilicata": "MT PZ",
+    "Bolzano": "BZ",
+    "Calabria": "CS CZ KR RC VV",
+    "Campania": "AV BN CE NA SA",
+    "Emilia Romagna": "BO FC FE MO PC PR RA RE RN",
+    "Friuli Venezia Giulia": "GO PN TS UD",
+    "Liguria": "GE IM SP SV",
+    "Lombardia": "BG BS CO CR LC LO MB MI MN PV SO VA",
+    "Marche": "AN AP FM MC PU",
+    "Molise": "CB IS",
+    "Piemonte": "AL AT BI CN NO TO VB VC",
+    "Puglia": "BA BR BT FG LE TA",
+    "Sardegna": "CA CI NU OG OR OT SS SU VS",
+    "Sicilia": "AG CL CT EN ME PA RG SR TP",
+    "Toscana": "AR FI GR LI LU MS PI PO PT SI",
+    "Trento": "TN",
+    "Umbria": "PG TR",
+    "Valle d Aosta": "AO",
+    "Veneto": "BL PD RO TV VE VI VR",
+}.items():
+    for province_code in codes.split():
+        PROVINCE_REGION[province_code] = region
 
 
 def key(value: str) -> str:
@@ -175,7 +201,7 @@ def build(price_bytes: bytes, station_bytes: bytes, average_bytes: bytes) -> dic
             "address": pick(row, "Indirizzo", "indirizzo"),
             "municipality": pick(row, "Comune", "comune"),
             "province": pick(row, "Provincia", "provincia"),
-            "region": pick(row, "Regione", "regione"),
+            "region": pick(row, "Regione", "regione") or PROVINCE_REGION.get(pick(row, "Provincia", "provincia").strip().upper(), ""),
             "lat": lat,
             "lng": lon,
             "updatedAt": "",
